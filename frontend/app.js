@@ -22,7 +22,7 @@ async function api(path, options = {}) {
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
-  if (res.status === 401 || res.status === 403) {
+  if ((res.status === 401 || res.status === 403) && token) {
     logout();
     throw new Error("Sessão expirada. Faça login novamente.");
   }
@@ -298,3 +298,4 @@ function renderTarefas() {
 }
 
 if (token) initApp();
+
