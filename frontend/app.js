@@ -10,6 +10,11 @@ let selectedMateriaId = "TODAS";
 
 const $ = (id) => document.getElementById(id);
 
+function getCorMateria(m) {
+  const candidata = m?.cor || m?.descricao || "";
+  return /^#[0-9A-Fa-f]{6}$/.test(candidata) ? candidata : "#e16b8c";
+}
+
 function getHojeISO() {
   const hoje = new Date();
   const ano = hoje.getFullYear();
@@ -45,6 +50,23 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(data.message || data.erro || `Erro (${res.status}) na requisição`);
   return data;
 }
+
+// Paleta rápida de cores ao criar matéria
+document.querySelectorAll("#color-swatches .swatch").forEach((btn) => {
+  btn.onclick = () => {
+    const cor = btn.dataset.color;
+    $("materia-cor").value = cor;
+    document.querySelectorAll("#color-swatches .swatch").forEach((s) => s.classList.remove("active"));
+    btn.classList.add("active");
+  };
+});
+
+$("materia-cor").oninput = (e) => {
+  const cor = e.target.value.toLowerCase();
+  document.querySelectorAll("#color-swatches .swatch").forEach((s) => {
+    s.classList.toggle("active", s.dataset.color.toLowerCase() === cor);
+  });
+};
 
 // Toggle campo de anotação no formulário principal
 $("toggle-nota-btn").onclick = () => {
@@ -178,24 +200,54 @@ function renderMaterias() {
   select.innerHTML = `<option value="">Matéria...</option>`;
 
   materias.forEach((m) => {
-    const cor = m.cor || "#e16b8c";
+    const cor = getCorMateria(m);
+    const isSelected = String(selectedMateriaId) === String(m.id);
     const li = document.createElement("li");
-    li.className = `materia-item ${String(selectedMateriaId) === String(m.id) ? "active" : ""}`;
+    li.className = `materia-item ${isSelected ? "active" : ""}`;
+    if (isSelected) {
+      li.style.background = `${cor}18`;
+      li.style.borderColor = `${cor}55`;
+      li.style.color = cor;
+    }
+
     li.innerHTML = `
       <div class="materia-info">
-        <span class="color-badge" style="background:${cor}"></span>
+        <label class="color-picker-inline" title="Clique na bolinha para trocar a cor">
+          <span class="color-badge" style="background:${cor}"></span>
+          <input type="color" value="${cor}" />
+        </label>
         <span>${m.nome}</span>
       </div>
       <button class="icon-del" title="Excluir matéria" data-del="${m.id}">✕</button>
     `;
+
+    const colorInput = li.querySelector('input[type="color"]');
+    colorInput.onclick = (e) => e.stopPropagation();
+    colorInput.onchange = async (e) => {
+      e.stopPropagation();
+      const novaCor = e.target.value;
+      try {
+        await api(`/api/materias/${m.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ nome: m.nome, descricao: novaCor })
+        });
+        showToast(`Cor de ${m.nome} atualizada!`);
+        await loadData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+
     li.onclick = (e) => {
-      if (e.target.dataset.del) return;
+      if (e.target.dataset.del || e.target.closest(".color-picker-inline")) return;
       selectedMateriaId = m.id;
       $("tarefas-titulo").textContent = `Tarefas — ${m.nome}`;
       renderMaterias();
       renderTarefas();
     };
-    li.querySelector("[data-del]").onclick = async () => {
+
+    li.querySelector("[data-del]").onclick = async (e) => {
+      e.stopPropagation();
       await api(`/api/materias/${m.id}`, { method: "DELETE" });
       if (String(selectedMateriaId) === String(m.id)) {
         selectedMateriaId = "TODAS";
@@ -204,6 +256,7 @@ function renderMaterias() {
       showToast("Matéria removida.");
       await loadData();
     };
+
     list.appendChild(li);
 
     const opt = document.createElement("option");
@@ -231,7 +284,7 @@ $("materia-form").onsubmit = async (e) => {
       method: "POST",
       body: JSON.stringify({
         nome: $("materia-nome").value.trim(),
-        cor: $("materia-cor").value
+        descricao: $("materia-cor").value
       })
     });
     $("materia-nome").value = "";
@@ -307,7 +360,7 @@ function renderTarefas() {
   filtradas.forEach((t) => {
     const matId = t.idMateria ?? t.materiaId;
     const mat = materias.find((m) => m.id === matId);
-    const cor = mat?.cor || "#e16b8c";
+    const cor = getCorMateria(mat);
     const nomeMat = mat?.nome || "Matéria";
     const prazoFormatado = t.prazo ? t.prazo.split("T")[0].split("-").reverse().join("/") : "";
 
@@ -317,7 +370,7 @@ function renderTarefas() {
       <div class="tarefa-main">
         <span class="tarefa-title ${t.status === "CONCLUIDA" ? "done" : ""}">${escapeHTML(t.titulo)}</span>
         <div class="tarefa-meta">
-          <span class="tag"><span class="tag-dot" style="background:${cor}"></span>${escapeHTML(nomeMat)}</span>
+          <span class="tag" style="background:${cor}18; border-color:${cor}55; color:${cor}"><span class="tag-dot" style="background:${cor}"></span>${escapeHTML(nomeMat)}</span>
           ${prazoFormatado ? `<span class="mono">Prazo: ${prazoFormatado}</span>` : ""}
         </div>
         <div class="nota-slot">
