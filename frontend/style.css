@@ -148,7 +148,7 @@ h1, h2 {
   color: var(--text-soft);
 }
 
-input, select, textarea {
+input:not([type="color"]), select, textarea {
   background: var(--surface-soft);
   border: 1.5px solid var(--border);
   color: var(--text);
@@ -164,7 +164,7 @@ input::placeholder, textarea::placeholder {
   color: #b99fa9;
 }
 
-input:focus, select:focus, textarea:focus {
+input:not([type="color"]):focus, select:focus, textarea:focus {
   background: var(--surface);
   border-color: var(--pink);
   box-shadow: 0 0 0 3px rgba(225, 107, 140, 0.14);
@@ -238,6 +238,7 @@ input[type="date"] {
 .icon-btn {
   padding: 0 15px;
   font-size: 1.2rem;
+  height: 40px;
 }
 
 /* Topbar & Layout */
@@ -382,11 +383,20 @@ input[type="date"] {
   font-size: 0.83rem;
 }
 
-/* Sidebar Matérias */
+/* Sidebar Matérias & Cores */
+.materia-create-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--border);
+}
+
 .inline-form {
   display: flex;
-  gap: 7px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 8px;
 }
 
 .inline-form input[type="text"] {
@@ -396,12 +406,67 @@ input[type="date"] {
   font-size: 0.86rem;
 }
 
+/* Seletor de cor redondo (bolinha) */
 .inline-form input[type="color"] {
-  width: 40px;
-  height: 40px;
-  padding: 3px;
-  border-radius: 12px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 1.5px var(--border-strong);
+  background: transparent;
   cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.inline-form input[type="color"]:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px var(--pink);
+}
+
+.inline-form input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.inline-form input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.inline-form input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.color-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px var(--border);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.14);
+}
+
+.swatch.active {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px var(--text);
 }
 
 .materias-list {
@@ -454,10 +519,44 @@ input[type="date"] {
 }
 
 .color-badge {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
+  display: inline-block;
+}
+
+/* Bolinha clicável na lista de matérias (sem pílula e sem traço) */
+.color-picker-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.color-picker-inline input[type="color"] {
+  position: absolute;
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.color-picker-inline .color-badge {
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14);
+  transition: transform 0.14s ease;
+}
+
+.color-picker-inline:hover .color-badge {
+  transform: scale(1.25);
 }
 
 .icon-del {
@@ -649,4 +748,3 @@ input[type="date"] {
   color: var(--danger);
   background: #fff5f6;
 }
-
