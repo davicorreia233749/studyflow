@@ -1,33 +1,43 @@
-services:
+﻿services:
   db:
     image: postgres:16-alpine
+    container_name: studyflow-db
     environment:
       POSTGRES_DB: studyflow
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: studyflow
+      POSTGRES_PASSWORD: studyflow_secret
     ports:
-      - "127.0.0.1:5432:5432"
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d studyflow"]
+      test: ["CMD-SHELL", "pg_isready -U studyflow"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 5
 
   backend:
     build: ./backend
+    container_name: studyflow-backend
     depends_on:
       db:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/studyflow
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      CORS_ORIGINS: ${CORS_ORIGINS}
+      DB_USER: studyflow
+      DB_PASSWORD: studyflow_secret
+      JWT_SECRET: StudyFlowSecretKey2026SuperSeguraParaTokensJwt
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
     ports:
-      - "8081:8080"
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: studyflow-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
 
 volumes:
   pgdata:

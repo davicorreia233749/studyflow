@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow — Organização de Estudos</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- TELA DE AUTENTICAÇÃO -->
+  <main id="auth-view" class="auth-container">
+    <div class="auth-card">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <h1>StudyFlow</h1>
+      </div>
+      <p class="subtitle">Organize suas matérias, metas e tarefas de estudo em um só lugar.</p>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab active" type="button">Entrar</button>
+        <button id="tab-register" class="tab" type="button">Criar Conta</button>
+      </div>
+
+      <form id="login-form" class="form">
+        <label>E-mail
+          <input type="email" id="login-email" placeholder="seu@email.com" required />
+        </label>
+        <label>Senha
+          <input type="password" id="login-password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn primary full">Entrar no StudyFlow</button>
+      </form>
+
+      <form id="register-form" class="form hidden">
+        <label>Nome
+          <input type="text" id="reg-nome" placeholder="Seu nome" required />
+        </label>
+        <label>E-mail
+          <input type="email" id="reg-email" placeholder="seu@email.com" required />
+        </label>
+        <label>Senha (mín. 6 caracteres)
+          <input type="password" id="reg-password" minlength="6" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn primary full">Cadastrar e Entrar</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- DASHBOARD PRINCIPAL -->
+  <div id="app-view" class="app-layout hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <h1>StudyFlow</h1>
+      </div>
+      <div class="user-bar">
+        <span id="user-greeting">Olá!</span>
+        <button id="logout-btn" class="btn ghost small" type="button">Sair</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- RESUMO / PROGRESSO -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Matérias</span>
+          <strong id="stat-materias">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tarefas Totais</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Concluídas</span>
+          <strong id="stat-concluidas">0</strong>
+        </div>
+        <div class="stat-card progress-card">
+          <div class="progress-header">
+            <span class="stat-label">Progresso Geral</span>
+            <strong id="stat-percent">0%</strong>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <!-- COLUNA MATÉRIAS -->
+        <aside class="panel">
+          <h2>Matérias</h2>
+          <form id="materia-form" class="inline-form">
+            <input type="text" id="materia-nome" placeholder="Ex: Cálculo I, Java..." required />
+            <input type="color" id="materia-cor" value="#6366f1" title="Cor da matéria" />
+            <button type="submit" class="btn primary">+</button>
+          </form>
+
+          <ul id="materias-list" class="materias-list"></ul>
+        </aside>
+
+        <!-- COLUNA TAREFAS -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2 id="tarefas-titulo">Todas as Tarefas</h2>
+            <select id="filtro-status">
+              <option value="TODAS">Todos os status</option>
+              <option value="PENDENTE">Pendentes</option>
+              <option value="EM_ANDAMENTO">Em andamento</option>
+              <option value="CONCLUIDA">Concluídas</option>
+            </select>
+          </div>
+
+          <form id="tarefa-form" class="task-form">
+            <input type="text" id="tarefa-titulo" placeholder="Título da tarefa (ex: Resolver lista 2)" required />
+            <select id="tarefa-materia" required></select>
+            <input type="date" id="tarefa-prazo" title="Prazo (opcional)" />
+            <button type="submit" class="btn primary">Adicionar</button>
+          </form>
+
+          <div id="tarefas-list" class="tarefas-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
