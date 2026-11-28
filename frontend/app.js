@@ -10,6 +10,19 @@ let selectedMateriaId = "TODAS";
 
 const $ = (id) => document.getElementById(id);
 
+function getHojeISO() {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function configurarDataMinima() {
+  const inputPrazo = $("tarefa-prazo");
+  if (inputPrazo) inputPrazo.min = getHojeISO();
+}
+
 function showToast(msg, isError = false) {
   const el = $("toast");
   el.textContent = msg;
@@ -105,6 +118,7 @@ async function initApp() {
   $("auth-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
   $("user-greeting").textContent = `Olá, ${userName}`;
+  configurarDataMinima();
   await loadData();
 }
 
@@ -160,7 +174,7 @@ function renderMaterias() {
     li.onclick = (e) => {
       if (e.target.dataset.del) return;
       selectedMateriaId = m.id;
-      $("tarefas-titulo").textContent = `Tarefas — ${m.nome}`;
+      $("tarefas-titulo").textContent = `Tarefas e Anotações — ${m.nome}`;
       renderMaterias();
       renderTarefas();
     };
@@ -168,7 +182,7 @@ function renderMaterias() {
       await api(`/api/materias/${m.id}`, { method: "DELETE" });
       if (String(selectedMateriaId) === String(m.id)) {
         selectedMateriaId = "TODAS";
-        $("tarefas-titulo").textContent = "Todas as Tarefas";
+        $("tarefas-titulo").textContent = "Todas as Tarefas e Anotações";
       }
       showToast("Matéria removida.");
       await loadData();
@@ -181,9 +195,13 @@ function renderMaterias() {
     select.appendChild(opt);
   });
 
+  if (selectedMateriaId !== "TODAS") {
+    select.value = selectedMateriaId;
+  }
+
   list.querySelector('[data-id="TODAS"]').onclick = () => {
     selectedMateriaId = "TODAS";
-    $("tarefas-titulo").textContent = "Todas as Tarefas";
+    $("tarefas-titulo").textContent = "Todas as Tarefas e Anotações";
     renderMaterias();
     renderTarefas();
   };
@@ -213,21 +231,27 @@ $("tarefa-form").onsubmit = async (e) => {
   if (!idMateria) return showToast("Selecione uma matéria.", true);
 
   const prazoData = $("tarefa-prazo").value;
+  if (prazoData && prazoData < getHojeISO()) {
+    return showToast("Não é possível escolher uma data que já passou.", true);
+  }
+
   const prazo = prazoData ? `${prazoData}T23:59:59` : null;
+  const descricao = $("tarefa-descricao").value.trim();
 
   try {
     await api("/api/tarefas", {
       method: "POST",
       body: JSON.stringify({
         titulo: $("tarefa-titulo").value.trim(),
-        descricao: "",
+        descricao,
         idMateria,
         prazo
       })
     });
     $("tarefa-titulo").value = "";
+    $("tarefa-descricao").value = "";
     $("tarefa-prazo").value = "";
-    showToast("Tarefa adicionada!");
+    showToast("Salvo com sucesso!");
     await loadData();
   } catch (err) {
     showToast(err.message, true);
@@ -235,6 +259,13 @@ $("tarefa-form").onsubmit = async (e) => {
 };
 
 $("filtro-status").onchange = renderTarefas;
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
 
 function renderTarefas() {
   const container = $("tarefas-list");
@@ -248,7 +279,7 @@ function renderTarefas() {
   });
 
   if (filtradas.length === 0) {
-    container.innerHTML = `<p class="empty">Nenhuma tarefa encontrada neste filtro.</p>`;
+    container.innerHTML = `<p class="empty">Nenhuma tarefa ou anotação encontrada neste filtro.</p>`;
     return;
   }
 
@@ -264,21 +295,39 @@ function renderTarefas() {
     card.className = "tarefa-card";
     card.innerHTML = `
       <div class="tarefa-main">
-        <span class="tarefa-title ${t.status === "CONCLUIDA" ? "done" : ""}">${t.titulo}</span>
+        <span class="tarefa-title ${t.status === "CONCLUIDA" ? "done" : ""}">${escapeHTML(t.titulo)}</span>
         <div class="tarefa-meta">
-          <span class="tag" style="background:${cor}">${nomeMat}</span>
+          <span class="tag" style="background:${cor}">${escapeHTML(nomeMat)}</span>
           ${prazoFormatado ? `<span>Prazo: ${prazoFormatado}</span>` : ""}
         </div>
+        ${t.descricao ? `<div class="tarefa-nota" style="border-left-color:${cor}">${escapeHTML(t.descricao)}</div>` : ""}
       </div>
       <div class="tarefa-actions">
+        <button class="btn ghost small btn-edit-nota" type="button" title="Editar anotação">📝</button>
         <select class="status-sel">
           <option value="PENDENTE" ${t.status === "PENDENTE" ? "selected" : ""}>Pendente</option>
           <option value="EM_ANDAMENTO" ${t.status === "EM_ANDAMENTO" ? "selected" : ""}>Em andamento</option>
           <option value="CONCLUIDA" ${t.status === "CONCLUIDA" ? "selected" : ""}>Concluída</option>
         </select>
-        <button class="icon-del" title="Excluir tarefa">✕</button>
+        <button class="icon-del" title="Excluir">✕</button>
       </div>
     `;
+
+    card.querySelector(".btn-edit-nota").onclick = async () => {
+      const novaNota = prompt("Editar anotação:", t.descricao || "");
+      if (novaNota === null) return;
+      await api(`/api/tarefas/${t.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          titulo: t.titulo,
+          descricao: novaNota.trim(),
+          prazo: t.prazo || null,
+          idMateria: matId
+        })
+      });
+      showToast("Anotação atualizada!");
+      await loadData();
+    };
 
     card.querySelector(".status-sel").onchange = async (e) => {
       const novoStatus = e.target.value;
@@ -303,7 +352,7 @@ function renderTarefas() {
 
     card.querySelector(".icon-del").onclick = async () => {
       await api(`/api/tarefas/${t.id}`, { method: "DELETE" });
-      showToast("Tarefa excluída.");
+      showToast("Removido.");
       await loadData();
     };
 

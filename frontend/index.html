@@ -100,10 +100,10 @@
           <ul id="materias-list" class="materias-list"></ul>
         </aside>
 
-        <!-- COLUNA TAREFAS -->
+        <!-- COLUNA TAREFAS E ANOTAÇÕES -->
         <section class="panel">
           <div class="panel-header">
-            <h2 id="tarefas-titulo">Todas as Tarefas</h2>
+            <h2 id="tarefas-titulo">Todas as Tarefas e Anotações</h2>
             <select id="filtro-status">
               <option value="TODAS">Todos os status</option>
               <option value="PENDENTE">Pendentes</option>
@@ -112,11 +112,14 @@
             </select>
           </div>
 
-          <form id="tarefa-form" class="task-form">
-            <input type="text" id="tarefa-titulo" placeholder="Título da tarefa (ex: Resolver lista 2)" required />
-            <select id="tarefa-materia" required></select>
-            <input type="date" id="tarefa-prazo" title="Prazo (opcional)" />
-            <button type="submit" class="btn primary">Adicionar</button>
+          <form id="tarefa-form" class="task-form-extended">
+            <div class="task-form-row">
+              <input type="text" id="tarefa-titulo" placeholder="Título da tarefa ou anotação..." required />
+              <select id="tarefa-materia" required></select>
+              <input type="date" id="tarefa-prazo" title="Prazo (opcional)" />
+              <button type="submit" class="btn primary">Adicionar</button>
+            </div>
+            <textarea id="tarefa-descricao" rows="2" placeholder="Anotações, links, resumos ou detalhes de estudo (opcional)..."></textarea>
           </form>
 
           <div id="tarefas-list" class="tarefas-list"></div>
