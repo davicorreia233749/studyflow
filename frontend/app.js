@@ -22,14 +22,14 @@ async function api(path, options = {}) {
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers });
-  if ((res.status === 401 || res.status === 403) && token) {
+  if (res.status === 401 && token) {
     logout();
     throw new Error("Sessão expirada. Faça login novamente.");
   }
   if (res.status === 204) return null;
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || data.erro || "Erro na requisição");
+  if (!res.ok) throw new Error(data.message || data.erro || `Erro (${res.status}) na requisição`);
   return data;
 }
 
@@ -209,16 +209,20 @@ $("materia-form").onsubmit = async (e) => {
 
 $("tarefa-form").onsubmit = async (e) => {
   e.preventDefault();
-  const materiaId = Number($("tarefa-materia").value);
-  if (!materiaId) return showToast("Selecione uma matéria.", true);
+  const idMateria = Number($("tarefa-materia").value);
+  if (!idMateria) return showToast("Selecione uma matéria.", true);
+
+  const prazoData = $("tarefa-prazo").value;
+  const prazo = prazoData ? `${prazoData}T23:59:59` : null;
 
   try {
     await api("/api/tarefas", {
       method: "POST",
       body: JSON.stringify({
         titulo: $("tarefa-titulo").value.trim(),
-        materiaId,
-        prazo: $("tarefa-prazo").value || null
+        descricao: "",
+        idMateria,
+        prazo
       })
     });
     $("tarefa-titulo").value = "";
@@ -237,7 +241,8 @@ function renderTarefas() {
   const statusFiltro = $("filtro-status").value;
 
   const filtradas = tarefas.filter((t) => {
-    const matchMat = selectedMateriaId === "TODAS" || String(t.materiaId) === String(selectedMateriaId);
+    const matId = t.idMateria ?? t.materiaId;
+    const matchMat = selectedMateriaId === "TODAS" || String(matId) === String(selectedMateriaId);
     const matchStatus = statusFiltro === "TODAS" || t.status === statusFiltro;
     return matchMat && matchStatus;
   });
@@ -249,9 +254,11 @@ function renderTarefas() {
 
   container.innerHTML = "";
   filtradas.forEach((t) => {
-    const mat = materias.find((m) => m.id === t.materiaId);
+    const matId = t.idMateria ?? t.materiaId;
+    const mat = materias.find((m) => m.id === matId);
     const cor = mat?.cor || "#6366f1";
-    const nomeMat = t.materiaNome || mat?.nome || "Matéria";
+    const nomeMat = mat?.nome || "Matéria";
+    const prazoFormatado = t.prazo ? t.prazo.split("T")[0].split("-").reverse().join("/") : "";
 
     const card = document.createElement("div");
     card.className = "tarefa-card";
@@ -260,7 +267,7 @@ function renderTarefas() {
         <span class="tarefa-title ${t.status === "CONCLUIDA" ? "done" : ""}">${t.titulo}</span>
         <div class="tarefa-meta">
           <span class="tag" style="background:${cor}">${nomeMat}</span>
-          ${t.prazo ? `<span>Prazo: ${t.prazo}</span>` : ""}
+          ${prazoFormatado ? `<span>Prazo: ${prazoFormatado}</span>` : ""}
         </div>
       </div>
       <div class="tarefa-actions">
@@ -274,16 +281,23 @@ function renderTarefas() {
     `;
 
     card.querySelector(".status-sel").onchange = async (e) => {
-      await api(`/api/tarefas/${t.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          titulo: t.titulo,
-          descricao: t.descricao || "",
-          status: e.target.value,
-          prazo: t.prazo || null,
-          materiaId: t.materiaId
-        })
-      });
+      const novoStatus = e.target.value;
+      if (novoStatus === "CONCLUIDA" || t.status === "CONCLUIDA") {
+        await api(`/api/tarefas/${t.id}/concluir?concluida=${novoStatus === "CONCLUIDA"}`, {
+          method: "PATCH"
+        });
+      }
+      if (novoStatus !== "CONCLUIDA") {
+        await api(`/api/tarefas/${t.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            titulo: t.titulo,
+            descricao: t.descricao || "",
+            prazo: t.prazo || null,
+            idMateria: matId
+          })
+        });
+      }
       await loadData();
     };
 
@@ -298,5 +312,3 @@ function renderTarefas() {
 }
 
 if (token) initApp();
-
-
