@@ -46,6 +46,23 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Toggle campo de anotação no formulário principal
+$("toggle-nota-btn").onclick = () => {
+  const drawer = $("nota-drawer");
+  const btn = $("toggle-nota-btn");
+  const aberto = !drawer.classList.contains("hidden");
+  if (aberto) {
+    drawer.classList.add("hidden");
+    btn.classList.remove("active");
+    btn.textContent = "+ Nota";
+  } else {
+    drawer.classList.remove("hidden");
+    btn.classList.add("active");
+    btn.textContent = "− Nota";
+    $("tarefa-descricao").focus();
+  }
+};
+
 // Tabs Auth
 $("tab-login").onclick = () => {
   $("tab-login").classList.add("active");
@@ -117,7 +134,7 @@ $("logout-btn").onclick = logout;
 async function initApp() {
   $("auth-view").classList.add("hidden");
   $("app-view").classList.remove("hidden");
-  $("user-greeting").textContent = `Olá, ${userName}`;
+  $("user-greeting").textContent = `Olá, ${userName} ✿`;
   configurarDataMinima();
   await loadData();
 }
@@ -154,14 +171,14 @@ function renderMaterias() {
 
   list.innerHTML = `
     <li class="materia-item ${selectedMateriaId === "TODAS" ? "active" : ""}" data-id="TODAS">
-      <div class="materia-info"><span class="color-badge" style="background:#64748b"></span>Todas as matérias</div>
+      <div class="materia-info"><span class="color-badge" style="background:#e16b8c"></span>Todas as matérias</div>
     </li>
   `;
 
-  select.innerHTML = `<option value="">Selecione a matéria...</option>`;
+  select.innerHTML = `<option value="">Matéria...</option>`;
 
   materias.forEach((m) => {
-    const cor = m.cor || "#6366f1";
+    const cor = m.cor || "#e16b8c";
     const li = document.createElement("li");
     li.className = `materia-item ${String(selectedMateriaId) === String(m.id) ? "active" : ""}`;
     li.innerHTML = `
@@ -174,7 +191,7 @@ function renderMaterias() {
     li.onclick = (e) => {
       if (e.target.dataset.del) return;
       selectedMateriaId = m.id;
-      $("tarefas-titulo").textContent = `Tarefas e Anotações — ${m.nome}`;
+      $("tarefas-titulo").textContent = `Tarefas — ${m.nome}`;
       renderMaterias();
       renderTarefas();
     };
@@ -182,7 +199,7 @@ function renderMaterias() {
       await api(`/api/materias/${m.id}`, { method: "DELETE" });
       if (String(selectedMateriaId) === String(m.id)) {
         selectedMateriaId = "TODAS";
-        $("tarefas-titulo").textContent = "Todas as Tarefas e Anotações";
+        $("tarefas-titulo").textContent = "Todas as Tarefas";
       }
       showToast("Matéria removida.");
       await loadData();
@@ -201,7 +218,7 @@ function renderMaterias() {
 
   list.querySelector('[data-id="TODAS"]').onclick = () => {
     selectedMateriaId = "TODAS";
-    $("tarefas-titulo").textContent = "Todas as Tarefas e Anotações";
+    $("tarefas-titulo").textContent = "Todas as Tarefas";
     renderMaterias();
     renderTarefas();
   };
@@ -218,7 +235,7 @@ $("materia-form").onsubmit = async (e) => {
       })
     });
     $("materia-nome").value = "";
-    showToast("Matéria criada!");
+    showToast("Matéria adicionada!");
     await loadData();
   } catch (err) {
     showToast(err.message, true);
@@ -251,7 +268,10 @@ $("tarefa-form").onsubmit = async (e) => {
     $("tarefa-titulo").value = "";
     $("tarefa-descricao").value = "";
     $("tarefa-prazo").value = "";
-    showToast("Salvo com sucesso!");
+    $("nota-drawer").classList.add("hidden");
+    $("toggle-nota-btn").classList.remove("active");
+    $("toggle-nota-btn").textContent = "+ Nota";
+    showToast("Tarefa salva no caderno!");
     await loadData();
   } catch (err) {
     showToast(err.message, true);
@@ -279,7 +299,7 @@ function renderTarefas() {
   });
 
   if (filtradas.length === 0) {
-    container.innerHTML = `<p class="empty">Nenhuma tarefa ou anotação encontrada neste filtro.</p>`;
+    container.innerHTML = `<p class="empty">Nenhuma tarefa por aqui ainda ✿</p>`;
     return;
   }
 
@@ -287,7 +307,7 @@ function renderTarefas() {
   filtradas.forEach((t) => {
     const matId = t.idMateria ?? t.materiaId;
     const mat = materias.find((m) => m.id === matId);
-    const cor = mat?.cor || "#6366f1";
+    const cor = mat?.cor || "#e16b8c";
     const nomeMat = mat?.nome || "Matéria";
     const prazoFormatado = t.prazo ? t.prazo.split("T")[0].split("-").reverse().join("/") : "";
 
@@ -297,13 +317,15 @@ function renderTarefas() {
       <div class="tarefa-main">
         <span class="tarefa-title ${t.status === "CONCLUIDA" ? "done" : ""}">${escapeHTML(t.titulo)}</span>
         <div class="tarefa-meta">
-          <span class="tag" style="background:${cor}">${escapeHTML(nomeMat)}</span>
-          ${prazoFormatado ? `<span>Prazo: ${prazoFormatado}</span>` : ""}
+          <span class="tag"><span class="tag-dot" style="background:${cor}"></span>${escapeHTML(nomeMat)}</span>
+          ${prazoFormatado ? `<span class="mono">Prazo: ${prazoFormatado}</span>` : ""}
         </div>
-        ${t.descricao ? `<div class="tarefa-nota" style="border-left-color:${cor}">${escapeHTML(t.descricao)}</div>` : ""}
+        <div class="nota-slot">
+          ${t.descricao ? `<div class="tarefa-nota" style="border-left-color:${cor}">${escapeHTML(t.descricao)}</div>` : ""}
+        </div>
       </div>
       <div class="tarefa-actions">
-        <button class="btn ghost small btn-edit-nota" type="button" title="Editar anotação">📝</button>
+        <button class="btn soft small btn-nota-card" type="button" title="Adicionar ou editar anotação">${t.descricao ? "Editar nota" : "+ Nota"}</button>
         <select class="status-sel">
           <option value="PENDENTE" ${t.status === "PENDENTE" ? "selected" : ""}>Pendente</option>
           <option value="EM_ANDAMENTO" ${t.status === "EM_ANDAMENTO" ? "selected" : ""}>Em andamento</option>
@@ -313,20 +335,37 @@ function renderTarefas() {
       </div>
     `;
 
-    card.querySelector(".btn-edit-nota").onclick = async () => {
-      const novaNota = prompt("Editar anotação:", t.descricao || "");
-      if (novaNota === null) return;
-      await api(`/api/tarefas/${t.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          titulo: t.titulo,
-          descricao: novaNota.trim(),
-          prazo: t.prazo || null,
-          idMateria: matId
-        })
-      });
-      showToast("Anotação atualizada!");
-      await loadData();
+    card.querySelector(".btn-nota-card").onclick = () => {
+      const slot = card.querySelector(".nota-slot");
+      if (slot.querySelector(".nota-editor-inline")) return;
+
+      slot.innerHTML = `
+        <div class="nota-editor-inline">
+          <textarea class="nota-textarea" rows="3" placeholder="Escreva sua anotação...">${escapeHTML(t.descricao || "")}</textarea>
+          <div class="nota-editor-actions">
+            <button type="button" class="btn ghost small btn-cancel-nota">Cancelar</button>
+            <button type="button" class="btn primary small btn-save-nota">Salvar nota</button>
+          </div>
+        </div>
+      `;
+      const textarea = slot.querySelector(".nota-textarea");
+      textarea.focus();
+
+      slot.querySelector(".btn-cancel-nota").onclick = () => renderTarefas();
+      slot.querySelector(".btn-save-nota").onclick = async () => {
+        const novaNota = textarea.value.trim();
+        await api(`/api/tarefas/${t.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            titulo: t.titulo,
+            descricao: novaNota,
+            prazo: t.prazo || null,
+            idMateria: matId
+          })
+        });
+        showToast("Anotação atualizada!");
+        await loadData();
+      };
     };
 
     card.querySelector(".status-sel").onchange = async (e) => {

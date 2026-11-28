@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StudyFlow — Organização de Estudos</title>
+  <title>StudyFlow — Caderno de Estudos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,11 +15,11 @@
   <!-- TELA DE AUTENTICAÇÃO -->
   <main id="auth-view" class="auth-container">
     <div class="auth-card">
-      <div class="brand">
-        <span class="logo-dot"></span>
+      <div class="brand center">
+        <span class="logo-badge">✿</span>
         <h1>StudyFlow</h1>
       </div>
-      <p class="subtitle">Organize suas matérias, metas e tarefas de estudo em um só lugar.</p>
+      <p class="subtitle">Organize suas matérias, metas e anotações com leveza.</p>
 
       <div class="tabs">
         <button id="tab-login" class="tab active" type="button">Entrar</button>
@@ -30,12 +33,12 @@
         <label>Senha
           <input type="password" id="login-password" placeholder="••••••••" required />
         </label>
-        <button type="submit" class="btn primary full">Entrar no StudyFlow</button>
+        <button type="submit" class="btn primary full">Entrar no Caderno</button>
       </form>
 
       <form id="register-form" class="form hidden">
         <label>Nome
-          <input type="text" id="reg-nome" placeholder="Seu nome" required />
+          <input type="text" id="reg-nome" placeholder="Como quer ser chamado(a)" required />
         </label>
         <label>E-mail
           <input type="email" id="reg-email" placeholder="seu@email.com" required />
@@ -43,7 +46,7 @@
         <label>Senha (mín. 6 caracteres)
           <input type="password" id="reg-password" minlength="6" placeholder="••••••••" required />
         </label>
-        <button type="submit" class="btn primary full">Cadastrar e Entrar</button>
+        <button type="submit" class="btn primary full">Criar minha conta</button>
       </form>
     </div>
   </main>
@@ -51,35 +54,37 @@
   <!-- DASHBOARD PRINCIPAL -->
   <div id="app-view" class="app-layout hidden">
     <header class="topbar">
-      <div class="brand">
-        <span class="logo-dot"></span>
-        <h1>StudyFlow</h1>
-      </div>
-      <div class="user-bar">
-        <span id="user-greeting">Olá!</span>
-        <button id="logout-btn" class="btn ghost small" type="button">Sair</button>
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="logo-badge">✿</span>
+          <h1>StudyFlow</h1>
+        </div>
+        <div class="user-bar">
+          <span id="user-greeting" class="user-pill">Olá!</span>
+          <button id="logout-btn" class="btn ghost small" type="button">Sair</button>
+        </div>
       </div>
     </header>
 
     <main class="container">
-      <!-- RESUMO / PROGRESSO -->
+      <!-- RESUMO -->
       <section class="stats-grid">
         <div class="stat-card">
           <span class="stat-label">Matérias</span>
-          <strong id="stat-materias">0</strong>
+          <strong id="stat-materias" class="mono">0</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Tarefas Totais</span>
-          <strong id="stat-total">0</strong>
+          <span class="stat-label">Tarefas</span>
+          <strong id="stat-total" class="mono">0</strong>
         </div>
         <div class="stat-card">
           <span class="stat-label">Concluídas</span>
-          <strong id="stat-concluidas">0</strong>
+          <strong id="stat-concluidas" class="mono">0</strong>
         </div>
         <div class="stat-card progress-card">
           <div class="progress-header">
-            <span class="stat-label">Progresso Geral</span>
-            <strong id="stat-percent">0%</strong>
+            <span class="stat-label">Progresso</span>
+            <strong id="stat-percent" class="mono">0%</strong>
           </div>
           <div class="progress-bar">
             <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
@@ -89,22 +94,24 @@
 
       <div class="workspace">
         <!-- COLUNA MATÉRIAS -->
-        <aside class="panel">
-          <h2>Matérias</h2>
+        <aside class="panel sidebar-panel">
+          <div class="panel-header">
+            <h2>Matérias</h2>
+          </div>
           <form id="materia-form" class="inline-form">
-            <input type="text" id="materia-nome" placeholder="Ex: Cálculo I, Java..." required />
-            <input type="color" id="materia-cor" value="#6366f1" title="Cor da matéria" />
-            <button type="submit" class="btn primary">+</button>
+            <input type="text" id="materia-nome" placeholder="Nova matéria..." required />
+            <input type="color" id="materia-cor" value="#e16b8c" title="Cor da matéria" />
+            <button type="submit" class="btn primary icon-btn" title="Adicionar matéria">+</button>
           </form>
 
           <ul id="materias-list" class="materias-list"></ul>
         </aside>
 
         <!-- COLUNA TAREFAS E ANOTAÇÕES -->
-        <section class="panel">
+        <section class="panel main-panel">
           <div class="panel-header">
-            <h2 id="tarefas-titulo">Todas as Tarefas e Anotações</h2>
-            <select id="filtro-status">
+            <h2 id="tarefas-titulo">Todas as Tarefas</h2>
+            <select id="filtro-status" class="select-compact">
               <option value="TODAS">Todos os status</option>
               <option value="PENDENTE">Pendentes</option>
               <option value="EM_ANDAMENTO">Em andamento</option>
@@ -112,14 +119,17 @@
             </select>
           </div>
 
-          <form id="tarefa-form" class="task-form-extended">
+          <form id="tarefa-form" class="task-form-clean">
             <div class="task-form-row">
-              <input type="text" id="tarefa-titulo" placeholder="Título da tarefa ou anotação..." required />
+              <input type="text" id="tarefa-titulo" placeholder="Escreva uma tarefa ou tópico de estudo..." required />
               <select id="tarefa-materia" required></select>
               <input type="date" id="tarefa-prazo" title="Prazo (opcional)" />
+              <button type="button" id="toggle-nota-btn" class="btn soft small" title="Incluir anotação">+ Nota</button>
               <button type="submit" class="btn primary">Adicionar</button>
             </div>
-            <textarea id="tarefa-descricao" rows="2" placeholder="Anotações, links, resumos ou detalhes de estudo (opcional)..."></textarea>
+            <div id="nota-drawer" class="nota-drawer hidden">
+              <textarea id="tarefa-descricao" rows="3" placeholder="Escreva suas anotações, resumos, páginas ou links aqui..."></textarea>
+            </div>
           </form>
 
           <div id="tarefas-list" class="tarefas-list"></div>
