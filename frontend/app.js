@@ -69,7 +69,7 @@ $("login-form").onsubmit = async (e) => {
 $("register-form").onsubmit = async (e) => {
   e.preventDefault();
   try {
-    const data = await api("/api/auth/register", {
+    const data = await api("/api/auth/registro", {
       method: "POST",
       body: JSON.stringify({
         nome: $("reg-nome").value.trim(),
@@ -298,4 +298,5 @@ function renderTarefas() {
 }
 
 if (token) initApp();
+
 
